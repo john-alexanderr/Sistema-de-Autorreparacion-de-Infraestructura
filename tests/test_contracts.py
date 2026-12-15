@@ -2,7 +2,7 @@
 
 import pytest
 
-from fenix.services.events import validate
+from fenix.services.events import EVENT_FIELDS, validate
 from fenix.config import settings
 from fenix.utils.errors import ValidationError
 from fenix.utils.validation import identifier, ttl_seconds, utc_text
@@ -62,6 +62,18 @@ def test_ttl_is_decimal_and_bounded():
     for value in ("59", "601", "1.5", " 60", "+60", "true", 60):
         with pytest.raises(ValidationError):
             ttl_seconds(value)
+
+
+@pytest.mark.base
+def test_ttl_seconds_is_a_standalone_helper_and_not_an_event_field():
+    assert ttl_seconds("60") == 60
+    assert ttl_seconds("600") == 600
+    for value in ("59", "601"):
+        with pytest.raises(ValidationError):
+            ttl_seconds(value)
+    assert "ttl_seconds" not in EVENT_FIELDS
+    with pytest.raises(ValidationError):
+        validate(event(ttl_seconds="60"), inventory())
 
 
 @pytest.mark.base

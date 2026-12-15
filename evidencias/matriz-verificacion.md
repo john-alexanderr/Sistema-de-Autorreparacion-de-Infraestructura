@@ -5,8 +5,8 @@ in this checkout. Do not add a result that was not produced by a command or test
 run. The responsible-person column records Juan Alejandro Rastellini for all six
 roles, per the team's current assignment.
 
-> **Real Telegram evidence is captured.** Video and individual role evidence
-> remain pending. F02 and F14 still use a mocked Telegram transport in their
+> **Real Telegram evidence is captured.** Video timestamps and individual role
+> evidence remain pending. F02 and F14 still use a mocked Telegram transport in their
 > automated tests; the live send is recorded separately in
 > `telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`.
 
@@ -42,21 +42,27 @@ roles, per the team's current assignment.
 
 ## Status note
 
-The current test tree collects 85 tests: 79 offline plus 6 integration passes.
-`ejecuciones/2026-12-15_offline-tests.log` records the current offline run
-(79 passed, 6 deselected). `ejecuciones/2026-11-21_final-verification.log` records
-the earlier 77 + 6 split and predates both the live Telegram send and the two new
-offline tests. The earlier `ejecuciones/2026-11-21_all-tests.log` (78 passed) and
-the verbose logs (72 + 6) are historical snapshots from an earlier revision. The
-two new offline tests cover the sanitized exception trace and the opt-in strict
-DLQ peek verdict. The manual CLI demo is in
+The current test tree collects 105 tests: 99 offline plus 6 integration passes.
+`ejecuciones/2026-12-15_offline-tests-remediation.log` records the current offline
+run (99 passed, 6 deselected); the earlier
+`ejecuciones/2026-12-15_offline-tests.log` (79 passed, 6 deselected) is a prior
+snapshot. `ejecuciones/2026-11-21_final-verification.log` records
+the earlier 77 + 6 split and predates the live Telegram send and the two offline
+tests added in the previous revision. The earlier
+`ejecuciones/2026-11-21_all-tests.log` (78 passed) and the verbose logs (72 + 6)
+are historical snapshots from an earlier revision. The two earlier offline tests
+cover the sanitized exception trace and the opt-in strict DLQ peek verdict. The
+20 offline tests added in this revision cover the `ttl_seconds` helper contract,
+S3 ownership and tag-merge branches, EC2 state branches, and S3 crash-resume;
+F03, F09, F11, and F12 now have that additional coverage, and the historical PASS
+evidence above is unchanged. The manual CLI demo is in
 `ejecuciones/2026-11-21_manual-demo.log`, and queue/resource inspection logs are
 in `ejecuciones/2026-11-21_check-dlq.log` and
 `ejecuciones/2026-11-21_inspect-resources.log`.
 
 A real Telegram message was sent and confirmed on 2026-11-21T06:01:38Z; the
 redacted capture is `telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`.
-F02 and F14 tests still use a mocked Telegram transport. Video, individual role
-evidence, course-defense artifacts, and responsible assignments remain pending.
-Fill the remaining fields only from captured, sanitized artifacts listed in
-[README.md](README.md).
+F02 and F14 tests still use a mocked Telegram transport. Video timestamps,
+individual role evidence, and course-defense artifacts remain pending;
+responsible assignments are recorded above. Fill the remaining fields only from
+captured, sanitized artifacts listed in [README.md](README.md).
