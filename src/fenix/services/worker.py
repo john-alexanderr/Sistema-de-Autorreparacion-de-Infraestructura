@@ -18,7 +18,8 @@ def _safe_id(value) -> str | None:
     return value if isinstance(value, str) and _SAFE_ID.fullmatch(value) else None
 
 
-def _log(logger, level: int, message: str, context: dict) -> None:
+def _log(logger, level: int, message: str, context: dict, exc_info=None) -> None:
+    """Emite un registro con el contexto mínimo y sin datos sensibles."""
     logger.log(
         level,
         message,
@@ -30,6 +31,7 @@ def _log(logger, level: int, message: str, context: dict) -> None:
             "action": context.get("action"),
             "status": context.get("status"),
         },
+        exc_info=exc_info,
     )
 
 
@@ -65,7 +67,7 @@ def _retain(url: str, message: dict, error: Exception, context: dict, logger) ->
             delay = retry_later(url, message)
     except (BotoCoreError, ClientError, OSError, ValueError, KeyError, TypeError) as retry_error:
         context["status"] = type(retry_error).__name__
-        _log(logger, logging.ERROR, "message_visibility_update_failed", context)
+        _log(logger, logging.ERROR, "message_visibility_update_failed", context, exc_info=retry_error)
         return
     context["status"] = "retrying"
     context["attempt"] = _attempt(message)
@@ -73,13 +75,26 @@ def _retain(url: str, message: dict, error: Exception, context: dict, logger) ->
 
 
 def run(url: str, handler, logger, once: bool = False) -> None:
-    """Consulta y procesa un mensaje a la vez; solo lo confirma si el controlador termina correctamente."""
+    """Consulta y procesa un mensaje a la vez; solo lo confirma si el controlador termina correctamente.
+
+    Argumentos:
+        url: URL de la cola de trabajo.
+        handler: Función que recibe un evento validado y lo procesa.
+        logger: Logger estructurado para los eventos del worker.
+        once: Si es ``True``, procesa como máximo un lote y regresa.
+    Devuelve:
+        None.
+    Efectos secundarios:
+        Recibe mensajes de SQS, ejecuta ``handler`` y confirma o cambia la
+        visibilidad del mensaje según el resultado. Los errores operativos se
+        registran y no detienen el bucle salvo que ``once`` sea ``True``.
+    """
     while True:
         try:
             messages = receive(url)
         except (BotoCoreError, ClientError, OSError, ValidationError) as error:
             context = {"action": "receive", "status": type(error).__name__}
-            _log(logger, logging.ERROR, "sqs_receive_failed", context)
+            _log(logger, logging.ERROR, "sqs_receive_failed", context, exc_info=error)
             if once:
                 return
             time.sleep(2)
@@ -111,7 +126,7 @@ def run(url: str, handler, logger, once: bool = False) -> None:
                 context["message_id"] = None
             if not isinstance(message, dict):
                 error = ValidationError("SQS message is not an object")
-                _log(logger, logging.WARNING, "message_rejected", {**context, "status": type(error).__name__})
+                _log(logger, logging.WARNING, "message_rejected", {**context, "status": type(error).__name__}, exc_info=error)
                 continue
             receipt = message.get("ReceiptHandle")
             if not isinstance(receipt, str) or not receipt:
@@ -145,7 +160,7 @@ def run(url: str, handler, logger, once: bool = False) -> None:
                 RecursionError,
             ) as error:
                 context["status"] = type(error).__name__
-                _log(logger, logging.WARNING, "message_processing_failed", context)
+                _log(logger, logging.WARNING, "message_processing_failed", context, exc_info=error)
                 _retain(url, message, error, context, logger)
             else:
                 context["action"] = "acknowledge"
@@ -153,7 +168,7 @@ def run(url: str, handler, logger, once: bool = False) -> None:
                     acknowledge(url, receipt)
                 except (BotoCoreError, ClientError, OSError, ValueError, KeyError, TypeError) as error:
                     context["status"] = type(error).__name__
-                    _log(logger, logging.ERROR, "message_acknowledgement_failed", context)
+                    _log(logger, logging.ERROR, "message_acknowledgement_failed", context, exc_info=error)
                     _retain(url, message, error, context, logger)
                 else:
                     context["status"] = "acknowledged"

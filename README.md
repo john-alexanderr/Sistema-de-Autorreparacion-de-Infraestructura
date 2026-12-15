@@ -6,21 +6,21 @@ Material de exposición en GitHub Pages: [la historia de un dato que no se pierd
 
 ## Responsabilidades del equipo y del curso
 
-El equipo docente aprobó una excepción para equipos de dos personas. Esto no exime de ningún requisito de roles, evidencias, revisión o defensa. Los nombres y correos electrónicos de integrantes, así como las asignaciones de responsables, siguen pendientes; la excepción no definió cómo se distribuyen los seis roles.
+El equipo docente aprobó una excepción para equipos de dos personas. Esto no exime de ningún requisito de roles, evidencias, revisión o defensa. La asignación actual del equipo es que Juan Alejandro Rastellini cubre los seis roles (I1–I6); el nombre y el correo de la segunda persona siguen pendientes.
 
 | Integrante del equipo | Correo electrónico | Estado |
 |---|---|---|
-| `[JUAN RASTELLINI]` | `[juanrastellini90@GMAIL.COM]` | asignado |
-| `[Pending: nombre del integrante 2]` | `[Pending: correo del integrante 2]` | Sin asignar en este repositorio |
+| `JUAN ALEJANDRO RASTELLINI` | `juanrastellini90@gmail.com` | asignado a I1–I6 |
+| `[Pending: nombre del integrante 2]` | `[Pending: correo del integrante 2]` | Sin rol asignado en este repositorio |
 
 | Rol obligatorio del curso | Enfoque del módulo y resumen de evidencias | Persona responsable |
 |---|---|---|
-| I1 Entradas y Excepciones | `receiver.py`, `events.py`, validación y gestión de firmas; rechazo de entradas firmadas y evidencia de errores HTTP (F04–F07, F13). | `[JUAN RASTELLINI]` |
-| I2 Mensajería e Inventario Cloud | `sqs.py`, `demo.py` y configuración; comportamiento de la cola/DLQ, inventario propiedad del grupo y evidencias de conciliación (F01, F08, F10). | `[Pending: asignación]` |
-| I3 Webhooks y Reparación | Aceptación de webhooks y remediación verificada de EC2/S3 en `receiver.py` y `remediation.py` (F02–F07). | `[Pending: asignación]` |
-| I4 Observabilidad y Comunicación | Evidencias de entrega y reintentos de Telegram, y registros rotativos con datos redactados en `notifications.py` y `logging_json.py` (F02, F14, F16). | `[Pending: asignación]` |
-| I5 Integración y Worker | Procesamiento durable, reintentos mediante cambios del tiempo de visibilidad en SQS, recuperación y confirmación en `worker.py`, `state.py` y `sqs.py` (F08–F12). | `[Pending: asignación]` |
-| I6 Pruebas y Diagnóstico | Informes de pruebas y evidencias de diagnóstico vinculados con la matriz de verificación (F01–F16), diferenciando los resultados sin conexión de las integraciones pendientes. | `[JUAN RASTELLINI]` |
+| I1 Entradas y Excepciones | `receiver.py`, `events.py`, validación y gestión de firmas; rechazo de entradas firmadas y evidencia de errores HTTP (F04–F07, F13). | `JUAN ALEJANDRO RASTELLINI` |
+| I2 Mensajería e Inventario Cloud | `sqs.py`, `demo.py` y configuración; comportamiento de la cola/DLQ, inventario propiedad del grupo y evidencias de conciliación (F01, F08, F10). | `JUAN ALEJANDRO RASTELLINI` |
+| I3 Webhooks y Reparación | Aceptación de webhooks y remediación verificada de EC2/S3 en `receiver.py` y `remediation.py` (F02–F07). | `JUAN ALEJANDRO RASTELLINI` |
+| I4 Observabilidad y Comunicación | Evidencias de entrega y reintentos de Telegram, y registros rotativos con datos redactados en `notifications.py` y `logging_json.py` (F02, F14, F16). | `JUAN ALEJANDRO RASTELLINI` |
+| I5 Integración y Worker | Procesamiento durable, reintentos mediante cambios del tiempo de visibilidad en SQS, recuperación y confirmación en `worker.py`, `state.py` y `sqs.py` (F08–F12). | `JUAN ALEJANDRO RASTELLINI` |
+| I6 Pruebas y Diagnóstico | Informes de pruebas y evidencias de diagnóstico vinculados con la matriz de verificación (F01–F16), diferenciando los resultados sin conexión de la ejecución de integración de referencia. | `JUAN ALEJANDRO RASTELLINI` |
 
 ## Requisitos previos
 
@@ -234,6 +234,18 @@ Después de que SQS confirma la publicación, el receptor registra `latency_ms`,
 | `python -m fenix.cli worker --once` | Consultar una vez y procesar como máximo un lote recibido; es útil para una verificación controlada. |
 | `python -m fenix.cli worker` | Ejecutar el worker hasta interrumpirlo con Ctrl+C. |
 
+### Herramientas de diagnóstico de solo lectura
+
+Estos scripts comparan lo que el sistema afirma contra lo que realmente existe en LocalStack. Nunca crean, modifican ni eliminan recursos; son los testigos independientes de la demostración. Ambos aceptan `--json` para guardar evidencia y devuelven un código de salida distinto de cero cuando la verificación no se cumple.
+
+| Comando | Propósito | Salida clave |
+|---|---|---|
+| `python scripts/inspect_resources.py` | Comparar `data/inventory.json` contra la instancia EC2, el bucket S3 y el grupo de seguridad reales del grupo, verificando sus etiquetas de pertenencia. | `state=stopped` antes de una falla, `state=running` después de la reparación; `ownership_ok` y `Verdict: OK/FAILED`. |
+| `python scripts/check_dlq.py` | Auditar la cola de trabajo y la DLQ: redirección hacia la DLQ correcta, `maxReceiveCount=3`, tiempo de visibilidad y períodos de retención sin redrive anidado en la DLQ. | `maxReceiveCount is 3`, `targets DLQ`, contadores aproximados y `Verdict: True/False`. |
+| `python scripts/check_dlq.py --peek --require-message` | Leer un mensaje de la DLQ sin eliminarlo (`VisibilityTimeout=0`) y exigir que haya uno disponible; falla si la DLQ está vacía. Muestra solo metadatos seguros y nunca el cuerpo del mensaje. | `ApproximateReceiveCount: 3` como prueba de que el mensaje agotó los reintentos y sobrevivió; `Verdict: False` si no hay mensaje. |
+
+En la demostración, `fault` rompe el recurso, `inspect_resources.py` prueba que estaba roto y que quedó reparado, y `check_dlq.py --peek --require-message` prueba que un mensaje fallido llega a la DLQ sin perderse. Los registros de referencia de la configuración y del peek quedaron guardados en `evidencias/ejecuciones/2026-11-21_inspect-resources.log` y `evidencias/ejecuciones/2026-11-21_check-dlq.log`.
+
 El adaptador de notificaciones por consola es solo para desarrollo. La evidencia redactada de un envío real con el adaptador de Telegram quedó capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; no incluye el token, el ID del chat ni el contenido del mensaje.
 
 ## Decisiones sobre reintentos, DLQ e idempotencia
@@ -247,43 +259,22 @@ El adaptador de notificaciones por consola es solo para desarrollo. La evidencia
 
 ## Matriz de verificación
 
-La instantánea actual registra por separado las ejecuciones sin conexión y las ejecuciones de LocalStack con activación explícita.
-El conjunto de pruebas sin conexión aprobó 77 pruebas y el conjunto de LocalStack con activación explícita aprobó los seis escenarios de integración. No se realizaron llamadas a AWS; en las pruebas, F02 usó un transporte de Telegram simulado y el envío real de Telegram quedó capturado por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json). Consulta el
-[registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log)
-para ver los comandos y resultados con datos redactados.
+El conjunto de pruebas sin conexión aprobó 79 pruebas y la ejecución de integración de referencia aprobó los seis escenarios con LocalStack, para un total de 85 pruebas. No se realizaron llamadas a AWS; en las pruebas, F02 usó un transporte de Telegram simulado y el envío real de Telegram quedó capturado por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json).
+La ejecución sin conexión actual está en [2026-12-15_offline-tests.log](evidencias/ejecuciones/2026-12-15_offline-tests.log). La matriz completa F01–F16, con el comando, la evidencia y el responsable de cada fila, está en [evidencias/matriz-verificacion.md](evidencias/matriz-verificacion.md); todas las filas están en PASS y conserva los registros de integración del 2026-11-21.
 
 ### Instantánea verificada
 
 - Entorno: Python 3.12.3 en `.venv`; versión objetivo del equipo seleccionada y verificada. Falta confirmar el entorno de la segunda persona.
-- Comando sin conexión: `./.venv/bin/python -m pytest -m "not integracion" -q` — **77 passed, 6 `integracion` tests deselected in 1.30s**.
-- Comando de LocalStack con activación explícita: `./.venv/bin/python -m pytest -m "integracion" -q --tb=short` — **6 passed, 77 deselected in 46.60s**. Fue una ejecución independiente con la configuración de LocalStack aprobada y la activación del curso para ese proceso.
+- Comando sin conexión: `./.venv/bin/python -m pytest -m "not integracion" -q` — **79 passed, 6 `integracion` tests deselected in 2.58s**.
+- Comando de LocalStack con activación explícita: `./.venv/bin/python -m pytest -m "integracion" -q --tb=short` — **6 passed** (ejecución de referencia del 2026-11-21, con la configuración de LocalStack aprobada y la activación del curso para ese proceso).
 - `./.venv/bin/python -m pip check` informó `No broken requirements found.`; `git diff --check` se aprobó.
 - Se aprobó la aserción de origen de importaciones locales para la copia actual.
 - No se realizaron llamadas a AWS; F02 usó un transporte de Telegram simulado y el envío real de Telegram se capturó por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json).
 - Un análisis no encontró marcadores `TODO` ni `NotImplementedError` en Python.
 
-Las 77 pruebas sin conexión aprobadas incluyen controles de cumplimiento del repositorio, comprobaciones explícitas de configuración de credenciales locales, pruebas de límites de CLI y bytes sin procesar, cobertura del vaciado de registros en cola, gestión de reintentos de Telegram, recuperación de ventanas de fallo, gestión de `ClientError` de ACK/visibilidad del worker, puntos de control del inventario de configuración, conciliación tras reinicios y rechazo de credenciales de AWS no ficticias. El conjunto de LocalStack con activación explícita aprobó F01, F02, F03, F08, F10 y la parte de F13 correspondiente a LocalStack. La evidencia del envío real a Telegram está capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; las evidencias de cada rol y de la defensa del curso siguen pendientes.
+Las 79 pruebas sin conexión aprobadas incluyen controles de cumplimiento del repositorio, comprobaciones explícitas de configuración de credenciales locales, pruebas de límites de CLI y bytes sin procesar, cobertura del vaciado de registros en cola, gestión de reintentos de Telegram, recuperación de ventanas de fallo, gestión de `ClientError` de ACK/visibilidad del worker, trazas saneadas de excepciones en los registros JSON, el veredicto estricto de `check_dlq`, puntos de control del inventario de configuración, conciliación tras reinicios y rechazo de credenciales de AWS no ficticias. El conjunto de LocalStack con activación explícita aprobó F01, F02, F03, F08, F10 y la parte de F13 correspondiente a LocalStack. La evidencia del envío real a Telegram está capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; las evidencias de cada rol y de la defensa del curso siguen pendientes.
 
-`tests/test_compliance.py` comprueba los patrones de excepciones y bloques `finally` prohibidos por la consigna; `tests/test_cli.py` comprueba el rechazo anticipado de argumentos, los bytes exactos del archivo firmado y la limpieza del listener; `tests/test_logging.py` verifica que los registros en cola se vacíen al detener el listener. La prueba de integración F01 con activación explícita comprueba que la cola de trabajo apunte a la DLQ configurada, use `maxReceiveCount=3` y que la DLQ no tenga una política de redirección anidada; se aprobó en la ejecución de integración más reciente.
-
-| ID | Fecha | Comando / prueba de pytest | Entrada anonimizada | Resultado esperado | Resultado observado | Evidencia | Responsable |
-|---|---|---|---|---|---|---|---|
-| F01 | 2026-11-21 | `test_localstack_integration.py::test_f01_queue_and_demo_setup_are_idempotent` | Grupo `it-*` único; ejecutar dos veces la configuración de cola y demostración. | Un conjunto de recursos propios; la cola de trabajo apunta a la DLQ; `maxReceiveCount=3`; sin política de redirección anidada en la DLQ. | PASS: la configuración repetida reutilizó los mismos recursos; se verificó la redirección de la cola. | [Registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log) | `[Pending: asignación]` |
-| F02 | 2026-11-21 | `test_localstack_integration.py::test_f02_verified_ec2_repair_durable_ledger_mocked_telegram_and_real_ack` | Evento sintético `evt-node-001` para el alias `node-01`. | Se verificó EC2 en estado `running`; registro completo; envío simulado correcto por Telegram; recepción vigente de SQS confirmada. | PASS: EC2 en estado running, registro completo, envío simulado correcto por Telegram y recepción vigente de SQS confirmada. El envío real quedó registrado por separado. | [Registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log); [Evidencia de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json) | `[Pending: asignación]` |
-| F03 | 2026-11-21 | `test_localstack_integration.py::test_f03_bucket_repair_preserves_unrelated_tags` | `bucket-01` sintético con la etiqueta `Owner` ausente y una etiqueta no relacionada. | Restaurar las etiquetas requeridas y conservar las no relacionadas. | PASS: se restauró `Owner` y se conservó la etiqueta no relacionada `Department`. | [Registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log) | `[Pending: asignación]` |
-| F04 | 2026-11-19 | `test_fenix.py::test_signature_failures_return_401_without_publishing` | Cuerpo sintético con firma ausente, mal formada, vencida o no válida. | HTTP 401 y ningún envío a SQS. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada]` | `[Pending: asignación]` |
-| F05 | 2026-11-19 | `test_fenix.py::test_signature_authenticates_raw_bytes_and_rejects_ambiguous_headers` | El mismo valor JSON serializado en bytes sin procesar distintos después de firmarlo. | Falla HMAC; HTTP 401 y ningún envío. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada]` | `[Pending: asignación]` |
-| F06 | 2026-11-19 | `test_fenix.py::test_signed_invalid_json_is_400_and_signed_list_is_422` | JSON mal formado firmado y una lista JSON firmada. | HTTP 400 y 422, respectivamente; ningún envío. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada]` | `[Pending: asignación]` |
-| F07 | 2026-11-19 | `test_fenix.py::test_bad_alias_and_extra_event_fields_return_422_without_publish` | Alias sintético desconocido y evento con una clave adicional. | HTTP 422; ninguna operación de nube. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada]` | `[Pending: asignación]` |
-| F08 | 2026-11-21 | `test_localstack_integration.py::test_f08_corrupt_direct_sqs_message_reaches_real_dlq_without_stopping_worker` | Mensaje sintético corrupto publicado directamente en la cola de trabajo. | El worker continúa; el mensaje original llega a la DLQ real. | PASS: el cuerpo corrupto llegó a la DLQ real y el worker continuó. | [Registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log) | `[Pending: asignación]` |
-| F09 | 2026-11-19 | `test_scenarios.py::test_simulated_failures_persist_across_attempts_then_complete` | Evento sintético con `simulate_failures=2`. | Persistir los intentos; aplicar retroceso de visibilidad; completar en la tercera ejecución. | PASS en el conjunto de pruebas sin conexión; el tiempo real de SQS sigue sin verificarse. | `[Adjuntar salida de pytest redactada y extracto del registro]` | `[Pending: asignación]` |
-| F10 | 2026-11-21 | `test_localstack_integration.py::test_f10_persistent_handler_failure_reaches_real_dlq_without_ack` | Evento sintético con `simulate_failures=5`. | Sin reparación ni ACK; SQS mueve el mensaje a la DLQ real. | PASS: el fallo persistente llegó a la DLQ real sin ACK ni reparación. | [Registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log) | `[Pending: asignación]` |
-| F11 | 2026-11-19 | `test_scenarios.py::test_duplicate_after_restart_does_not_repeat_completed_stages` | Repetir un evento sintético completado después de volver a cargar su registro. | No repetir la reparación ni la notificación. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada y extracto del registro]` | `[Pending: asignación]` |
-| F12 | 2026-11-19 | `test_scenarios.py::test_restart_after_repair_resumes_notification_only`; `test_repair_converges_when_ledger_checkpoint_save_fails` | Reparación sintética seguida de un fallo de notificación o de punto de control. | Reanudar solo la notificación; si falla el punto de control de reparación, volver a consultar y converger sin repetir el inicio de EC2. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada y extracto del registro]` | `[Pending: asignación]` |
-| F13 | 2026-11-21 | `test_localstack_integration.py::test_f13_missing_local_queue_returns_503_without_acceptance`; `test_fenix.py::test_sqs_failure_returns_503_without_false_acceptance` | Evento sintético válido con una cola local ausente y una cola simulada no disponible. | HTTP 503; sin aceptación falsa. | PASS: tanto la cola ausente de LocalStack como el fallo simulado sin conexión devolvieron 503 sin aceptar el evento. | [Registro final de verificación](evidencias/ejecuciones/2026-11-21_final-verification.log) | `[Pending: asignación]` |
-| F14 | 2026-11-19 | `test_scenarios.py::test_f14_rate_limit_and_timeout_resume_notification_without_repair_repeat`; `test_telegram_5xx_retry_after_is_propagated_and_bounded` | Respuestas simuladas de Telegram 429, timeout y 5xx con `Retry-After`. | Reintentar solo la notificación; espera acotada; no repetir una reparación confirmada. | PASS en el conjunto de pruebas sin conexión; la confirmación de Telegram real está documentada por separado en F02. | `[Adjuntar salida de pytest redactada]` | `[Pending: asignación]` |
-| F15 | 2026-11-19 | `test_scenarios.py::test_conflicting_event_id_preserves_first_content_and_never_repairs_again` | El mismo ID de evento sintético con contenido distinto. | Conservar el registro original; registrar el conflicto; no reparar el evento en conflicto. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada y extracto del registro de conflictos]` | `[Pending: asignación]` |
-| F16 | 2026-11-19 | `test_logging.py::test_small_threshold_rotates_to_readable_gzip_json_without_secrets` | Mensajes sintéticos de registro JSON con un umbral de rotación bajo. | JSONL gzip legible, contexto UTC y secretos redactados. | PASS en el conjunto de pruebas sin conexión. | `[Adjuntar salida de pytest redactada y extractos de registros redactados]` | `[Pending: asignación]` |
+`tests/test_compliance.py` comprueba los patrones de excepciones y bloques `finally` prohibidos por la consigna; `tests/test_cli.py` comprueba el rechazo anticipado de argumentos, los bytes exactos del archivo firmado y la limpieza del listener; `tests/test_logging.py` verifica que los registros en cola se vacíen al detener el listener y que la traza saneada no exponga mensajes, argumentos ni rutas absolutas; `tests/test_inspection_scripts.py` comprueba que `check_dlq --require-message` sea opt-in y falle con la DLQ vacía. La prueba de integración F01 con activación explícita comprueba que la cola de trabajo apunte a la DLQ configurada, use `maxReceiveCount=3` y que la DLQ no tenga una política de redirección anidada; se aprobó en la ejecución de integración más reciente.
 
 Para activar las pruebas de integración, primero obtén la aprobación del equipo docente y prepara la configuración aprobada del emulador local; luego define `FENIX_CATEDRA_APPROVED` y `FENIX_RUN_LOCALSTACK` en el entorno de pruebas. La ejecución más reciente con activación explícita aprobó los seis escenarios de integración. Las pruebas crean recursos para grupos únicos `it-...` y solo limpian los recursos cuyas etiquetas de pertenencia coinciden con el grupo generado. No envían mensajes reales por Telegram.
 
@@ -297,21 +288,23 @@ Para activar las pruebas de integración, primero obtén la aprobación del equi
 
 ## Artefactos obligatorios para la defensa
 
-- Nombres y correos electrónicos de integrantes, asignaciones de responsables y evidencias de roles completas: `[Pending: completar según la guía aprobada del curso y adjuntar evidencia]`.
+- Nombre y correo de la segunda persona: `[Pending: completar según la guía aprobada del curso]`.
+- Asignación de roles: `JUAN ALEJANDRO RASTELLINI` cubre I1–I6; las evidencias completas de cada rol siguen pendientes.
 - Evidencia de Telegram: capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; nunca incluir el token del bot ni el ID del chat.
 - Video: 1 PARTE `[https://youtu.be/vo7W40ds5j8]`.
 - Marcas de tiempo del video: `[Pending: marca de tiempo — tema]`.
 
 ## Declaración de asistencia de IA
 
-Se utilizó asistencia de IA para los registro y pruebas/documentación. Se aprobó la aserción de origen de importaciones locales
+Se utilizó asistencia de IA para los registros y pruebas/documentación. Se aprobó la aserción de origen de importaciones locales
 para la copia actual. La ejecución sin conexión en `.venv` con Python 3.12.3
-aprobó 77 pruebas y omitió 6 pruebas de integración; una ejecución independiente
-de LocalStack con activación explícita aprobó los 6 escenarios de integración y
-omitió 77 pruebas. También se aprobaron `pip check` y `git diff --check` en Python. No se realizaron
+aprobó 79 pruebas y omitió 6 pruebas de integración; una ejecución independiente
+de LocalStack con activación explícita aprobó los 6 escenarios de integración.
+También se aprobaron `pip check` y `git diff --check` en Python. No se realizaron
 llamadas a AWS; F02 usó un transporte de Telegram simulado en las pruebas. La
 evidencia redactada de un envío real a Telegram está capturada en
 `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`. Los
-artefactos de defensa del curso, las evidencias individuales de roles, las
-asignaciones de responsables y los materiales de video estan en parte. El
+artefactos de defensa del curso, las evidencias individuales de roles y los
+materiales de video siguen pendientes; la asignación de roles ya está definida
+(Juan Alejandro Rastellini cubre I1–I6). El
 equipo debe revisar y comprender todos los cambios antes de la entrega.

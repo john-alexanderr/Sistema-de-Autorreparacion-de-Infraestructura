@@ -20,7 +20,17 @@ OWNERSHIP_TAGS = {"ManagedBy": "ppa2", "Project": "fenix"}
 
 
 def validate(event: dict, inventory: dict) -> dict:
-    """Valida el esquema JSON cerrado y resuelve un alias autorizado."""
+    """Valida el esquema JSON cerrado y resuelve un alias autorizado.
+
+    Argumentos:
+        event: Evento JSON recibido.
+        inventory: Inventario propiedad del grupo.
+    Devuelve:
+        Una copia del evento validado.
+    Errores:
+        ValidationError: Si el evento no cumple el esquema cerrado, el alias no
+            está autorizado o el inventario no es consistente.
+    """
     if not isinstance(event, dict):
         raise ValidationError("Event must be a JSON object")
     if set(event) != EVENT_FIELDS:

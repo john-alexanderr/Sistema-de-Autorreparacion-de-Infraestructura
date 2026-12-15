@@ -146,7 +146,22 @@ def _repair_bucket(resource: dict) -> str:
 
 
 def repair(resource: dict, event_type: str) -> str:
-    """Hace converger la instancia EC2 o el bucket S3 autorizado y verifica el resultado."""
+    """Hace converger la instancia EC2 o el bucket S3 autorizado y verifica el resultado.
+
+    Argumentos:
+        resource: Registro del inventario con ``type``, ``id``, ``status`` y
+            ``expected_tags`` del recurso autorizado.
+        event_type: Tipo de evento que debe coincidir con el recurso.
+    Devuelve:
+        ``"already_ok"`` si el recurso ya estaba convergido o ``"repaired"``
+        si esta llamada aplicó la reparación.
+    Errores:
+        PermanentError: Si el registro, el tipo de evento o la pertenencia del
+            recurso no autorizan la operación.
+        RetryableError: Si la API local no está disponible o la convergencia
+            todavía no se observa.
+        ValidationError: Si falta la configuración del cliente local.
+    """
     if not isinstance(resource, dict) or resource.get("status", "ready") != "ready":
         raise PermanentError("Resource inventory record is not ready")
     if event_type == "instance.stopped" and resource.get("type") == "ec2":
@@ -167,7 +182,23 @@ def _persist_failure(ledger: dict, event_id: str, entry: dict, status: str) -> N
 
 
 def handle(event: dict) -> None:
-    """Reanuda un evento validado desde la última etapa completada de forma durable."""
+    """Reanuda un evento validado desde la última etapa completada de forma durable.
+
+    Argumentos:
+        event: Evento JSON con el esquema cerrado de Fénix.
+    Devuelve:
+        None.
+    Errores:
+        ValidationError: Si el evento, el inventario o el registro durable no
+            cumplen el contrato.
+        PermanentError: Si el evento entra en conflicto o una etapa falla de
+            forma permanente.
+        RetryableError: Si una etapa falla de forma transitoria y debe
+            reintentarse.
+    Efectos secundarios:
+        Persiste el registro en ``data/events.json``, repara el recurso y envía
+        la notificación cuando corresponde.
+    """
     inventory = load(INVENTORY_PATH)
     if not isinstance(inventory, dict):
         raise ValidationError("Resource inventory is unavailable")

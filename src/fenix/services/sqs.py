@@ -99,7 +99,20 @@ def retry_later(
     message: dict,
     minimum_delay: int | None = None,
 ) -> int:
-    """Gestiona los reintentos mediante cambios del tiempo de visibilidad del mensaje en SQS, según el número de recepciones; de forma opcional, respeta Retry-After."""
+    """Gestiona los reintentos mediante cambios del tiempo de visibilidad del mensaje en SQS.
+
+    Argumentos:
+        url: URL de la cola de trabajo.
+        message: Mensaje recibido, con ``ReceiptHandle`` y
+            ``ApproximateReceiveCount``.
+        minimum_delay: Retraso mínimo opcional en segundos, por ejemplo el
+            ``Retry-After`` de Telegram.
+    Devuelve:
+        El tiempo de visibilidad aplicado, entre 0 y 30 segundos.
+    Errores:
+        ValueError: Si el mensaje no tiene los metadatos de reintento o el
+            retraso mínimo no es válido.
+    """
     attributes = message.get("Attributes")
     receipt = message.get("ReceiptHandle")
     if not isinstance(attributes, dict) or not isinstance(receipt, str) or not receipt:

@@ -1,0 +1,4 @@
+$ ./.venv/bin/python -m pytest -m "not integracion" -q
+........................................................................ [ 91%]
+.......                                                                  [100%]
+79 passed, 6 deselected in 2.58s

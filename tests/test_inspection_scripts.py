@@ -126,6 +126,53 @@ def test_dlq_main_redacts_identifiers_and_message_content_in_json_and_human(
 
 
 @pytest.mark.base
+def test_dlq_require_message_is_opt_in_and_fails_on_empty_dlq(monkeypatch, capsys):
+    work_url = "https://queue-host/work"
+    dlq_url = "https://queue-host/dlq"
+    dlq_arn = "arn:aws:sqs:region:account:dlq"
+
+    class EmptySQS:
+        def get_queue_url(self, QueueName):
+            return {"QueueUrl": work_url if QueueName.endswith("-events") else dlq_url}
+
+        def get_queue_attributes(self, QueueUrl, AttributeNames):
+            if QueueUrl == work_url:
+                return {
+                    "Attributes": {
+                        "RedrivePolicy": json.dumps(
+                            {
+                                "maxReceiveCount": "3",
+                                "deadLetterTargetArn": dlq_arn,
+                            }
+                        )
+                    }
+                }
+            return {"Attributes": {"QueueArn": dlq_arn}}
+
+        def receive_message(self, **kwargs):
+            return {}
+
+    monkeypatch.setattr(check_dlq, "load_dotenv", lambda *_: None)
+    monkeypatch.setattr(check_dlq, "client", lambda _service: EmptySQS())
+
+    assert check_dlq.main(["--prefix", "fenix", "--peek", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["compliant"] is True
+
+    assert (
+        check_dlq.main(
+            ["--prefix", "fenix", "--peek", "--require-message", "--json"]
+        )
+        == 1
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["peek"] == {"available": False}
+    assert report["compliant"] is False
+
+    assert check_dlq.main(["--prefix", "fenix", "--require-message"]) == 2
+    assert "--require-message requires --peek" in capsys.readouterr().err
+
+
+@pytest.mark.base
 def test_dlq_provider_error_hides_raw_message(monkeypatch, capsys):
     raw_error = "provider-error-private-sentinel https://private-host/path-private"
 

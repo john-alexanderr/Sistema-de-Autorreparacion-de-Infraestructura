@@ -1,9 +1,9 @@
 # Guía de evidencias por rol
 
-El curso define seis roles, identificados como I1 a I6. Este repositorio no
-asigna nombres, correos electrónicos ni responsabilidades a ningún rol. No
-inventes una persona, una aprobación ni una asignación de rol. Completa esos
-campos únicamente a partir de la guía aprobada del curso.
+El curso define seis roles, identificados como I1 a I6. La asignación actual del
+equipo es que Juan Alejandro Rastellini cubre los seis roles (I1–I6). No inventes
+nombres, correos ni aprobaciones distintas; completa los datos que falten
+únicamente a partir de la guía aprobada del curso.
 
 | Rol | Enfoque del módulo | Enfoque de las evidencias |
 |---|---|---|
@@ -16,9 +16,9 @@ campos únicamente a partir de la guía aprobada del curso.
 
 ## Reglas de carpetas
 
-1. Crea `I1/` a `I6/` únicamente cuando el curso asigne el rol. Las carpetas
-   vacías para roles sin asignar agregan ruido e implican una asignación que no
-   existe.
+1. Crea `I1/` a `I6/` a medida que completes la evidencia de cada rol asignado.
+   En este equipo los seis roles están asignados a Juan Alejandro Rastellini; no
+   crees carpetas para personas sin asignación.
 2. Copia `PLANTILLA.md` en cada carpeta asignada y cambia el nombre del archivo
    según el rol; por ejemplo, `I2/evidencia.md`.
 3. Limita al mínimo los datos personales. Basta con la etiqueta del rol y un

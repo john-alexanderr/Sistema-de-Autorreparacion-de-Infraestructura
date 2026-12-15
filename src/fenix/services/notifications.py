@@ -32,9 +32,21 @@ def _retry_after(value: str | None) -> int | None:
 def notify(text: str, *, return_result: bool = False) -> dict | None:
     """Envía un mensaje de Telegram y clasifica la respuesta para los reintentos de SQS.
 
-    El valor de retorno predeterminado sigue siendo ``None`` para los llamadores
-    existentes. Las herramientas de evidencia pueden solicitar metadatos
-    genéricos de confirmación, sin identificadores del mensaje.
+    Argumentos:
+        text: Texto del mensaje; se recorta a 1000 caracteres.
+        return_result: Si es ``True``, devuelve metadatos genéricos de
+            confirmación sin identificadores del mensaje.
+    Devuelve:
+        ``None`` por defecto o un diccionario con ``provider`` y ``ok`` cuando
+        ``return_result`` es ``True``.
+    Errores:
+        PermanentError: Si la configuración es inválida o Telegram rechaza la
+            solicitud de forma permanente.
+        RetryableError: Si Telegram limita la tasa, no está disponible o la
+            conexión falla de forma transitoria.
+    Efectos secundarios:
+        Envía una solicitud HTTP a Telegram o imprime en consola según
+        ``NOTIFY_PROVIDER``.
     """
     mode = os.getenv("NOTIFY_PROVIDER", "console")
     message = text[:1000] if isinstance(text, str) else ""

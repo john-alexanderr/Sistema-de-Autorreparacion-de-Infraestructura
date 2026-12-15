@@ -73,6 +73,7 @@ def main() -> int:
         logger.error(
             "controlled_failure",
             extra={"action": args.command, "status": type(error).__name__},
+            exc_info=error,
         )
         print("Check configuration and local service status:", type(error).__name__)
         code = 1

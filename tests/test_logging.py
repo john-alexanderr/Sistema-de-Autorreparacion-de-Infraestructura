@@ -3,6 +3,7 @@
 import gzip
 import json
 import logging
+import sys
 from threading import Event, Thread
 
 import pytest
@@ -19,6 +20,40 @@ def test_json_formatter_emits_latency_ms_or_null_when_not_applicable():
 
     record.latency_ms = 42.5
     assert json.loads(formatter.format(record))["latency_ms"] == 42.5
+
+
+@pytest.mark.base
+def test_json_formatter_adds_sanitized_trace_without_messages_or_absolute_paths():
+    try:
+        try:
+            raise KeyError("private-cause-sentinel")
+        except KeyError as cause:
+            raise ValueError("private-token-sentinel") from cause
+    except ValueError:
+        exc_info = sys.exc_info()
+
+    record = logging.LogRecord(
+        "formatter-test",
+        logging.ERROR,
+        __file__,
+        1,
+        "controlled error",
+        (),
+        exc_info,
+    )
+    data = json.loads(JSONFormatter().format(record))
+
+    assert data["trace"]["exception"] == "ValueError"
+    assert data["trace"]["cause"] == ["KeyError"]
+    assert data["trace"]["frames"]
+    assert all(
+        set(frame) == {"file", "function", "line"}
+        for frame in data["trace"]["frames"]
+    )
+    serialized = json.dumps(data)
+    assert "private-token-sentinel" not in serialized
+    assert "private-cause-sentinel" not in serialized
+    assert all("/" not in frame["file"] for frame in data["trace"]["frames"])
 
 
 @pytest.mark.base

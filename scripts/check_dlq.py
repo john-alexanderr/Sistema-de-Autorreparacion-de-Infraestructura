@@ -4,11 +4,14 @@ El script resuelve las colas configuradas, lee sus atributos y compara la polít
 de redirección de la cola de trabajo con el ARN de la DLQ. Nunca crea, actualiza ni
 elimina colas o mensajes. La única llamada de recepción es la opción explícita
 ``--peek``, que usa ``VisibilityTimeout=0`` para un mensaje y nunca lo elimina.
+La opción ``--require-message`` es opt-in: solo con ``--peek`` exige que haya un
+mensaje disponible en la DLQ y, si no lo hay, devuelve un veredicto no conforme.
 
 Ejecuta desde la raíz del repositorio::
 
     ./.venv/bin/python scripts/check_dlq.py
     ./.venv/bin/python scripts/check_dlq.py --peek --json
+    ./.venv/bin/python scripts/check_dlq.py --peek --require-message --json
 """
 
 import argparse
@@ -134,8 +137,12 @@ def _peek(sqs, url: str) -> dict:
     }
 
 
-def _inspect(sqs, prefix: str, peek: bool) -> tuple[dict, bool]:
-    """Lee los atributos de las colas y devuelve el informe junto con el resultado de cumplimiento."""
+def _inspect(sqs, prefix: str, peek: bool, require_message: bool = False) -> tuple[dict, bool]:
+    """Lee los atributos de las colas y devuelve el informe junto con el resultado de cumplimiento.
+
+    ``require_message`` solo tiene efecto con ``peek``: además de la configuración,
+    exige que la DLQ tenga un mensaje disponible.
+    """
     work_url = sqs.get_queue_url(QueueName=f"{prefix}-events")["QueueUrl"]
     dlq_url = sqs.get_queue_url(QueueName=f"{prefix}-dlq")["QueueUrl"]
     work_attributes = _queue_attributes(sqs, work_url)
@@ -176,6 +183,9 @@ def _inspect(sqs, prefix: str, peek: bool) -> tuple[dict, bool]:
     }
     if peek:
         result["peek"] = _peek(sqs, dlq_url)
+        if require_message:
+            compliant = compliant and result["peek"]["available"]
+            result["compliant"] = compliant
     return result, compliant
 
 
@@ -249,6 +259,13 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--require-message",
+        action="store_true",
+        help=(
+            "With --peek, make the verdict fail when the DLQ has no message available."
+        ),
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Print only the JSON report on stdout.",
@@ -261,6 +278,9 @@ def main(argv=None) -> int:
     load_dotenv(ROOT / ".env")
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.require_message and not args.peek:
+        print("Missing option: --require-message requires --peek.", file=sys.stderr)
+        return 2
     prefix = args.prefix
     if not prefix:
         print(
@@ -275,7 +295,7 @@ def main(argv=None) -> int:
         print(f"Missing configuration: {_describe_error(error)}", file=sys.stderr)
         return 2
     try:
-        result, compliant = _inspect(sqs, prefix, args.peek)
+        result, compliant = _inspect(sqs, prefix, args.peek, args.require_message)
     except (ClientError, BotoCoreError, ValidationError) as error:
         print(f"Operational error: {_describe_error(error)}", file=sys.stderr)
         return 1
