@@ -25,9 +25,9 @@ El equipo docente aprobó una excepción para equipos de dos personas. Esto no e
 ## Requisitos previos
 
 - Python 3.12.3 es la versión objetivo seleccionada por el equipo del proyecto y está verificada en el entorno `.venv` de esta copia. La segunda persona del equipo también debe usar Python 3.12.3; su entorno todavía no se verificó. `pyproject.toml` mantiene `requires-python = ">=3.11"` porque el curso permite versiones más recientes y los metadatos conservan una versión mínima de compatibilidad, en lugar de fijar la versión objetivo del equipo.
-- Docker Desktop con su motor WSL2, Docker Compose y la imagen y configuración de autorización de LocalStack aprobadas .
+- Docker Desktop con su motor WSL2, Docker Compose y la imagen y configuración de autorización de LocalStack aprobadas para el curso.
 - Un bot y un chat de Telegram configurados por el equipo fuera del control de versiones. Nunca pegues credenciales en incidencias, chats, capturas de pantalla ni en este README.
-- LaS reglas para nombrar recursos.
+- La guía aprobada del curso y las reglas para nombrar recursos.
 
 `requirements.txt` declara las dependencias directas; `requirements-lock.txt` registra las versiones de paquetes instaladas en el entorno `.venv` verificado con Python 3.12.3, incluida una referencia portable al proyecto editable (`-e .`). El archivo de bloqueo no usa una ruta específica de una máquina. Ambas personas del equipo deben usar la versión seleccionada de Python; confirma el intérprete de la segunda persona antes de considerar alineados los entornos del equipo. No uses una imagen de LocalStack no aprobada ni copies un token de autorización de ejemplo en un artefacto compartido. El cliente del SDK de AWS rechaza los endpoints que no sean el puerto de loopback 4566 y requiere credenciales ficticias de LocalStack proporcionadas mediante el entorno.
 
@@ -291,7 +291,7 @@ Para activar las pruebas de integración, primero obtén la aprobación del equi
 - Nombre y correo de la segunda persona: `[Pending: completar según la guía aprobada del curso]`.
 - Asignación de roles: `JUAN ALEJANDRO RASTELLINI` cubre I1–I6; las evidencias completas de cada rol siguen pendientes.
 - Evidencia de Telegram: capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; nunca incluir el token del bot ni el ID del chat.
-- Video: 1 PARTE `[https://youtu.be/vo7W40ds5j8]`.
+- Video: [Parte 1](https://youtu.be/vo7W40ds5j8).
 - Marcas de tiempo del video: `[Pending: marca de tiempo — tema]`.
 
 ## Declaración de asistencia de IA
@@ -304,7 +304,7 @@ También se aprobaron `pip check` y `git diff --check` en Python. No se realizar
 llamadas a AWS; F02 usó un transporte de Telegram simulado en las pruebas. La
 evidencia redactada de un envío real a Telegram está capturada en
 `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`. Los
-artefactos de defensa del curso, las evidencias individuales de roles y los
-materiales de video siguen pendientes; la asignación de roles ya está definida
-(Juan Alejandro Rastellini cubre I1–I6). El
+artefactos de defensa del curso y las evidencias individuales de roles siguen
+pendientes; el video está enlazado y solo faltan sus marcas de tiempo. La
+asignación de roles ya está definida (Juan Alejandro Rastellini cubre I1–I6). El
 equipo debe revisar y comprender todos los cambios antes de la entrega.
