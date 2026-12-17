@@ -161,7 +161,7 @@ valores reales de cuentas ni de recursos.
 }
 ```
 
-El comando de configuración también puede guardar metadatos de aprovisionamiento como `group_id`, `status`, `image_id` y `client_token` de EC2, y `security_group_expected_tags`. El receptor resuelve el alias mediante este inventario y no acepta un identificador de nube en el webhook.
+Para operar, cada recurso del inventario debe incluir `status` con valor `ready`; un registro sin ese campo o con otro estado se rechaza. El comando de configuración guarda ese estado junto con `group_id`, y puede conservar metadatos de aprovisionamiento como `image_id` y `client_token` de EC2, y `security_group_expected_tags`. El receptor resuelve el alias mediante este inventario y no acepta un identificador de nube en el webhook.
 
 ## Escritor único y recuperación de LocalStack
 

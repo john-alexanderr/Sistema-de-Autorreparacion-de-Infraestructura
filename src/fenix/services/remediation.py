@@ -149,8 +149,8 @@ def repair(resource: dict, event_type: str) -> str:
     """Hace converger la instancia EC2 o el bucket S3 autorizado y verifica el resultado.
 
     Argumentos:
-        resource: Registro del inventario con ``type``, ``id``, ``status`` y
-            ``expected_tags`` del recurso autorizado.
+        resource: Registro del inventario con ``type``, ``id``, ``status`` en
+            ``ready`` y ``expected_tags`` del recurso autorizado.
         event_type: Tipo de evento que debe coincidir con el recurso.
     Devuelve:
         ``"already_ok"`` si el recurso ya estaba convergido o ``"repaired"``
@@ -162,7 +162,7 @@ def repair(resource: dict, event_type: str) -> str:
             todavía no se observa.
         ValidationError: Si falta la configuración del cliente local.
     """
-    if not isinstance(resource, dict) or resource.get("status", "ready") != "ready":
+    if not isinstance(resource, dict) or resource.get("status") != "ready":
         raise PermanentError("Resource inventory record is not ready")
     if event_type == "instance.stopped" and resource.get("type") == "ec2":
         return _repair_instance(resource)

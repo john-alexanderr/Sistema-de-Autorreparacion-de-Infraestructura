@@ -687,7 +687,7 @@
         </article>
         <article class="contract">
           <h3>Inventario</h3>
-          <p>El alias apunta al recurso y a sus etiquetas esperadas. La pertenencia se verifica antes de reparar.</p>
+          <p>El alias apunta al recurso y a sus etiquetas esperadas. Cada registro debe declarar <code>status: "ready"</code>; la pertenencia y el estado se verifican antes de reparar.</p>
           <pre><code>{
   "node-01": {
     "type": "ec2",
@@ -698,7 +698,8 @@
       "Project": "fenix",
       "GroupId": "grupo-01",
       "Owner": "grupo-01"
-    }
+    },
+    "status": "ready"
   }
 }</code></pre>
         </article>

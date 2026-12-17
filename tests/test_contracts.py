@@ -119,6 +119,14 @@ def test_event_contract_requires_ready_owned_inventory_alias():
 
 
 @pytest.mark.base
+def test_event_contract_rejects_inventory_without_status():
+    allowed = inventory()
+    del allowed["node-01"]["status"]
+    with pytest.raises(ValidationError, match="Resource setup is incomplete"):
+        validate(event(), allowed)
+
+
+@pytest.mark.base
 def test_event_contract_requires_canonical_inventory_id_key():
     allowed = inventory()
     bucket_event = event(

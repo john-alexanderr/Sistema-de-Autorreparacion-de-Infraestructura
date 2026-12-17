@@ -63,7 +63,7 @@ def _resolve_authorized_resource(event: dict, inventory: dict) -> tuple[dict, st
 
 def _validate_resource_readiness(resource: dict) -> None:
     """Comprueba que el recurso autorizado esté listo para operar."""
-    if resource.get("status", "ready") != "ready":
+    if resource.get("status") != "ready":
         raise ValidationError("Resource setup is incomplete")
 
 

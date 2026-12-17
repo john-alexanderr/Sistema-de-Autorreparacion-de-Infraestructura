@@ -269,6 +269,19 @@ def test_repair_instance_start_to_unexpected_state_is_permanent(monkeypatch):
     assert fake_ec2.start_calls == 1
 
 
+@pytest.mark.base
+def test_repair_rejects_inventory_record_without_status(monkeypatch):
+    resource = bucket_resource()
+    del resource["status"]
+    client_calls = []
+    monkeypatch.setattr(remediation, "client", lambda service: client_calls.append(service))
+
+    with pytest.raises(PermanentError, match="Resource inventory record is not ready"):
+        remediation.repair(resource, "bucket.tags_missing")
+
+    assert client_calls == []
+
+
 def bucket_inventory() -> dict:
     return {
         "bucket-01": {
