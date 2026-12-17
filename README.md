@@ -12,12 +12,11 @@ Material de exposición en GitHub Pages: [la historia de un dato que no se pierd
 
 ## Responsabilidades del equipo y del curso
 
-El equipo docente aprobó una excepción para equipos de dos personas. Esto no exime de ningún requisito de roles, evidencias, revisión o defensa. La asignación actual del equipo es que Juan Alejandro Rastellini cubre los seis roles (I1–I6); el nombre y el correo de la segunda persona siguen pendientes.
+La asignación actual del equipo es que Juan Alejandro Rastellini cubre los seis roles (I1–I6); el nombre y el correo de la segunda persona siguen pendientes.
 
 | Integrante del equipo | Correo electrónico | Estado |
 |---|---|---|
 | `JUAN ALEJANDRO RASTELLINI` | `juanrastellini90@gmail.com` | asignado a I1–I6 |
-| `[Pending: nombre del integrante 2]` | `[Pending: correo del integrante 2]` | Sin rol asignado en este repositorio |
 
 | Rol obligatorio del curso | Enfoque del módulo y resumen de evidencias | Persona responsable |
 |---|---|---|
@@ -30,12 +29,12 @@ El equipo docente aprobó una excepción para equipos de dos personas. Esto no e
 
 ## Requisitos previos
 
-- Python 3.12.3 es la versión objetivo seleccionada por el equipo del proyecto y está verificada en el entorno `.venv` de esta copia. La segunda persona del equipo también debe usar Python 3.12.3; su entorno todavía no se verificó. `pyproject.toml` mantiene `requires-python = ">=3.11"` porque el curso permite versiones más recientes y los metadatos conservan una versión mínima de compatibilidad, en lugar de fijar la versión objetivo del equipo.
+- Python 3.12.3 es la versión objetivo seleccionada por el equipo del proyecto y está verificada en el entorno `.venv` de esta copia.
 - Docker Desktop con su motor WSL2, Docker Compose y la imagen y configuración de autorización de LocalStack aprobadas para el curso.
-- Un bot y un chat de Telegram configurados por el equipo fuera del control de versiones. Nunca pegues credenciales en incidencias, chats, capturas de pantalla ni en este README.
+- Un bot y un chat de Telegram configurados por el equipo fuera del control de versiones.
 - La guía aprobada del curso y las reglas para nombrar recursos.
 
-`requirements.txt` declara las dependencias directas; `requirements-lock.txt` registra las versiones de paquetes instaladas en el entorno `.venv` verificado con Python 3.12.3, incluida una referencia portable al proyecto editable (`-e .`). El archivo de bloqueo no usa una ruta específica de una máquina. Ambas personas del equipo deben usar la versión seleccionada de Python; confirma el intérprete de la segunda persona antes de considerar alineados los entornos del equipo. No uses una imagen de LocalStack no aprobada ni copies un token de autorización de ejemplo en un artefacto compartido. El cliente del SDK de AWS rechaza los endpoints que no sean el puerto de loopback 4566 y requiere credenciales ficticias de LocalStack proporcionadas mediante el entorno.
+`requirements.txt` declara las dependencias directas; `requirements-lock.txt` registra las versiones de paquetes instaladas en el entorno `.venv` verificado con Python 3.12.3, incluida una referencia portable al proyecto editable (`-e .`). El archivo de bloqueo no usa una ruta específica de una máquina. No uses una imagen de LocalStack no aprobada ni copies un token de autorización de ejemplo en un artefacto compartido. El cliente del SDK de AWS rechaza los endpoints que no sean el puerto de loopback 4566 y requiere credenciales ficticias de LocalStack proporcionadas mediante el entorno.
 
 ## Instalación desde una copia limpia
 
@@ -278,11 +277,11 @@ La ejecución sin conexión actual está en [2026-12-17_offline-tests.log](evide
 - No se realizaron llamadas a AWS; F02 usó un transporte de Telegram simulado y el envío real de Telegram se capturó por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json).
 - Un análisis no encontró marcadores `TODO` ni `NotImplementedError` en Python.
 
-Las 101 pruebas sin conexión aprobadas incluyen controles de cumplimiento del repositorio, comprobaciones explícitas de configuración de credenciales locales, pruebas de límites de CLI y bytes sin procesar, el contrato de `ttl_seconds` como helper independiente, cobertura del vaciado de registros en cola, gestión de reintentos de Telegram, recuperación de ventanas de fallo, gestión de `ClientError` de ACK/visibilidad del worker, trazas saneadas de excepciones en los registros JSON, el veredicto estricto de `check_dlq`, puntos de control del inventario de configuración, conciliación tras reinicios, cobertura de las ramas de reparación de EC2 y S3 (pertenencia, fusión de etiquetas, límite de etiquetas, no convergencia y reanudación del bucket S3 tras un fallo de punto de control), rechazo de credenciales de AWS no ficticias y el contrato de inventario con `status: ready` explícito. El conjunto de LocalStack con activación explícita aprobó F01, F02, F03, F08, F10 y la parte de F13 correspondiente a LocalStack. La evidencia del envío real a Telegram está capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; las evidencias de cada rol y de la defensa del curso siguen pendientes.
+Las 101 pruebas sin conexión aprobadas incluyen controles de cumplimiento del repositorio, comprobaciones explícitas de configuración de credenciales locales, pruebas de límites de CLI y bytes sin procesar, el contrato de `ttl_seconds` como helper independiente, cobertura del vaciado de registros en cola, gestión de reintentos de Telegram, recuperación de ventanas de fallo, gestión de `ClientError` de ACK/visibilidad del worker, trazas saneadas de excepciones en los registros JSON, el veredicto estricto de `check_dlq`, puntos de control del inventario de configuración, conciliación tras reinicios, cobertura de las ramas de reparación de EC2 y S3 (pertenencia, fusión de etiquetas, límite de etiquetas, no convergencia y reanudación del bucket S3 tras un fallo de punto de control), rechazo de credenciales de AWS no ficticias y el contrato de inventario con `status: ready` explícito. El conjunto de LocalStack con activación explícita aprobó F01, F02, F03, F08, F10 y la parte de F13 correspondiente a LocalStack. La evidencia del envío real a Telegram está capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`.
 
-`tests/test_compliance.py` comprueba los patrones de excepciones y bloques `finally` prohibidos por la consigna; `tests/test_cli.py` comprueba el rechazo anticipado de argumentos, los bytes exactos del archivo firmado y la limpieza del listener; `tests/test_logging.py` verifica que los registros en cola se vacíen al detener el listener y que la traza saneada no exponga mensajes, argumentos ni rutas absolutas; `tests/test_inspection_scripts.py` comprueba que `check_dlq --require-message` sea opt-in y falle con la DLQ vacía; `tests/test_remediation.py` cubre sin conexión las ramas de `_repair_bucket` y `_repair_instance`, y la convergencia del bucket S3 cuando falla el guardado del punto de control del registro. La prueba de integración F01 con activación explícita comprueba que la cola de trabajo apunte a la DLQ configurada, use `maxReceiveCount=3` y que la DLQ no tenga una política de redirección anidada; se aprobó en la ejecución de integración más reciente.
+`tests/test_compliance.py` comprueba los patrones de excepciones y bloques `finally` prohibidos por la consigna; `tests/test_cli.py` comprueba el rechazo anticipado de argumentos, los bytes exactos del archivo firmado y la limpieza del listener; `tests/test_logging.py` verifica que los registros en cola se vacíen al detener el listener y que la traza saneada no exponga mensajes, argumentos ni rutas absolutas; `tests/test_inspection_scripts.py` comprueba que `check_dlq --require-message` sea opt-in y falle con la DLQ vacía; `tests/test_remediation.py` cubre sin conexión las ramas de `_repair_bucket` y `_repair_instance`, y la convergencia del bucket S3 cuando falla el guardado del punto de control del registro. La prueba de integración F01 con activación explícita comprueba que la cola de trabajo apunte a la DLQ configurada, use `maxReceiveCount=3` y que la DLQ no tenga una política de redirección anidada; se aprobó en la ejecución de integración.
 
-Para activar las pruebas de integración, primero obtén la aprobación del equipo docente y prepara la configuración aprobada del emulador local; luego define `FENIX_CATEDRA_APPROVED` y `FENIX_RUN_LOCALSTACK` en el entorno de pruebas. La ejecución más reciente con activación explícita aprobó los seis escenarios de integración. Las pruebas crean recursos para grupos únicos `it-...` y solo limpian los recursos cuyas etiquetas de pertenencia coinciden con el grupo generado. No envían mensajes reales por Telegram.
+Para activar las pruebas de integración, primero prepara la configuración aprobada del emulador local; luego define `FENIX_CATEDRA_APPROVED` y `FENIX_RUN_LOCALSTACK` en el entorno de pruebas. La ejecución más reciente con activación explícita aprobó los seis escenarios de integración. Las pruebas crean recursos para grupos únicos `it-...` y solo limpian los recursos cuyas etiquetas de pertenencia coinciden con el grupo generado. No envían mensajes reales por Telegram.
 
 ## Limitaciones y limpieza
 
@@ -294,8 +293,7 @@ Para activar las pruebas de integración, primero obtén la aprobación del equi
 
 ## Artefactos obligatorios para la defensa
 
-- Nombre y correo de la segunda persona: `[Pending: completar según la guía aprobada del curso]`.
-- Asignación de roles: `JUAN ALEJANDRO RASTELLINI` cubre I1–I6; las evidencias completas de cada rol siguen pendientes.
+- Asignación de roles: `JUAN ALEJANDRO RASTELLINI` cubre I1–I6; las evidencias completas de cada rol em video.
 - Evidencia de Telegram: capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; nunca incluir el token del bot ni el ID del chat.
 - Video: [Parte 1](https://youtu.be/vo7W40ds5j8).
 - Marcas de tiempo del video: `[Pending: marca de tiempo — tema]`.
