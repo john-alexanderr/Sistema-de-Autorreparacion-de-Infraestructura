@@ -42,3 +42,10 @@ Cada rol debe poder explicar:
 
 Usa [PLANTILLA.md](PLANTILLA.md) como punto de partida. Consulta el
 [índice de evidencias](../README.md) para conocer las reglas de redacción y recopilación.
+
+## Estado de los borradores
+
+El 2026-12-15 se crearon los borradores `I1/evidencia.md` a `I6/evidencia.md`
+con los comandos ejecutados, resultados observados y explicación para la
+defensa. La revisión personal, la fecha y la firma del responsable siguen
+pendientes en cada archivo.
