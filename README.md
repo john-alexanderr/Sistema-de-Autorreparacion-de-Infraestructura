@@ -1,5 +1,11 @@
 # Fénix: autorreparación local de infraestructura
 
+<p align="center">
+  <a href="https://drive.google.com/drive/u/3/folders/1mXls_MVoQLPhjPhOenVS-MUtHWAyVb6I">
+    <img src="https://img.shields.io/badge/Abrir_carpeta_de_evidencias-Google_Drive-1a73e8?style=for-the-badge&logo=googledrive&logoColor=white" alt="Abrir carpeta de evidencias en Google Drive">
+  </a>
+</p>
+
 Fénix recibe eventos de infraestructura autenticados, los valida frente a un inventario propiedad del grupo, repara un recurso autorizado de LocalStack, registra el progreso y envía una notificación por Telegram. Es un laboratorio académico, no un controlador de nube de producción ni un sistema con garantía de procesamiento exactamente una vez.
 
 Material de exposición en GitHub Pages: [la historia de un dato que no se pierde nunca](https://john-alexanderr.github.io/Sistema-de-Autorreparacion-de-Infraestructura/historia.html).
