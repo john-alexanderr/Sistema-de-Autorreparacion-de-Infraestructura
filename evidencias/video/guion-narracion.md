@@ -163,7 +163,7 @@ flowchart LR
 >
 > **1. Recibe.** Llamada `receive_message` con espera larga de 10 segundos y `ApproximateReceiveCount` como atributo. Ese número es cuántas veces SQS ya entregó este mensaje: la primera entrega es 1, y de ahí sale el cálculo de espera.
 >
-> **2. Valida.** Si el cuerpo no es JSON o no tiene `event_id`, se descarta sin más.
+> **2. Valida.** Si el cuerpo no es JSON o no tiene `event_id`, no se confirma: el mensaje sigue en la cola y SQS lo vuelve a entregar hasta agotar los reintentos.
 >
 > **3. Procesa.** Llama a `remediation.handle(event)`.
 >
@@ -178,7 +178,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     R1["receive_message<br/>espera larga 10 s<br/>lee ApproximateReceiveCount"] --> V{"JSON y event_id<br/>válidos?"}
-    V -->|"no"| DROP["descarta<br/>sin ACK"]
+    V -->|"no"| DROP["no confirma<br/>sigue en la cola"]
     V -->|"sí"| H["remediation.handle(event)"]
     H -->|"ok"| L["escribe ledger<br/>logs y notificación"]
     L --> A["delete_message<br/>ACK con ReceiptHandle"]
@@ -303,12 +303,12 @@ sed 's/"evt-node-001"/"evt-node-dlq-001"/; s/"simulate_failures": 0/"simulate_fa
   examples/node-event.json > /tmp/dlq.json
 python -m fenix.cli send /tmp/dlq.json
 # esperar ~15 s (2 + 4 + 8) mientras el worker reintenta
-python scripts/check_dlq.py --peek
+python scripts/check_dlq.py --peek --require-message
 # DLQ peek (VisibilityTimeout=0; message not deleted):
-#   ApproximateReceiveCount: 3
+#   ApproximateReceiveCount: 4 (cada peek siguiente suma uno)
 ```
 
-**EN PANTALLA**: tres terminales; al final, el `check_dlq.py --peek` con `ApproximateReceiveCount: 3`.
+**EN PANTALLA**: tres terminales; al final, el `check_dlq.py --peek --require-message` con `ApproximateReceiveCount: 4` (la primera lectura real; cada peek suma uno).
 
 ---
 
