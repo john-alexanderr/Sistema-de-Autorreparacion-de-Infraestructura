@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import os
+import sys
 import time
 from uuid import uuid4
 
@@ -47,10 +48,12 @@ def _post(body: bytes, secret: str):
 
 
 def _delete_owned_resources(context: dict) -> None:
+    group = context["group"]
+    if context.get("prefix") != f"fenix-{group}":
+        raise RuntimeError("Cleanup prefix does not belong to the fixture group")
     ec2 = client("ec2")
     s3 = client("s3")
     sqs_client = client("sqs")
-    group = context["group"]
     inventory_path = context["inventory_path"]
     inventory = load(str(inventory_path)) if inventory_path.exists() else {}
 
@@ -113,6 +116,106 @@ def _delete_owned_resources(context: dict) -> None:
                 raise
         else:
             sqs_client.delete_queue(QueueUrl=url)
+
+
+@pytest.mark.base
+def test_cleanup_refuses_queue_prefix_from_another_group(tmp_path, monkeypatch):
+    touched = []
+
+    def fake_client(service: str):
+        touched.append(service)
+        raise AssertionError("cleanup must not create cloud clients for a foreign prefix")
+
+    monkeypatch.setattr(sys.modules[__name__], "client", fake_client)
+    foreign = {
+        "group": "it-owned",
+        "prefix": "fenix-it-foreign",
+        "inventory_path": tmp_path / "inventory.json",
+        "events_path": tmp_path / "events.json",
+    }
+    with pytest.raises(RuntimeError, match="does not belong to the fixture group"):
+        _delete_owned_resources(foreign)
+    assert touched == []
+
+
+@pytest.mark.base
+def test_cleanup_skips_cloud_resources_with_foreign_ownership_tags(tmp_path, monkeypatch):
+    inventory = {
+        "node-01": {
+            "type": "ec2",
+            "group_id": "it-owned",
+            "id": "i-foreign",
+            "security_group_id": "sg-foreign",
+            "expected_tags": {},
+            "status": "ready",
+        },
+        "bucket-01": {
+            "type": "s3",
+            "group_id": "it-owned",
+            "id": "fenix-it-owned-demo",
+            "expected_tags": {},
+            "status": "ready",
+        },
+    }
+    path = tmp_path / "inventory.json"
+    path.write_text(json.dumps(inventory), encoding="utf-8")
+    foreign_tags = [
+        {"Key": "ManagedBy", "Value": "ppa2"},
+        {"Key": "Project", "Value": "fenix"},
+        {"Key": "GroupId", "Value": "it-foreign"},
+        {"Key": "Owner", "Value": "it-foreign"},
+    ]
+    calls = []
+
+    class FakeEC2:
+        def describe_instances(self, **kwargs):
+            return {
+                "Reservations": [
+                    {
+                        "Instances": [
+                            {"InstanceId": "i-foreign", "State": {"Name": "running"}, "Tags": foreign_tags}
+                        ]
+                    }
+                ]
+            }
+
+        def terminate_instances(self, **kwargs):
+            calls.append("terminate-instance")
+
+        def describe_security_groups(self, **kwargs):
+            return {"SecurityGroups": [{"GroupId": "sg-foreign", "Tags": foreign_tags}]}
+
+        def delete_security_group(self, **kwargs):
+            calls.append("delete-security-group")
+
+    class FakeS3:
+        def get_bucket_tagging(self, **kwargs):
+            return {"TagSet": foreign_tags}
+
+        def delete_bucket(self, **kwargs):
+            calls.append("delete-bucket")
+
+    class FakeSQS:
+        def get_queue_url(self, **kwargs):
+            raise ClientError(
+                {"Error": {"Code": "QueueDoesNotExist", "Message": "missing"}},
+                "GetQueueUrl",
+            )
+
+        def delete_queue(self, **kwargs):
+            calls.append("delete-queue")
+
+    fakes = {"ec2": FakeEC2(), "s3": FakeS3(), "sqs": FakeSQS()}
+    monkeypatch.setattr(sys.modules[__name__], "client", lambda service: fakes[service])
+    _delete_owned_resources(
+        {
+            "group": "it-owned",
+            "prefix": "fenix-it-owned",
+            "inventory_path": path,
+            "events_path": tmp_path / "events.json",
+        }
+    )
+    assert calls == []
 
 
 @pytest.fixture
