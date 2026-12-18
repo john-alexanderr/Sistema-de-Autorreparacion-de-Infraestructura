@@ -51,7 +51,7 @@ del 2026-11-21 (F01, F08 y F10: PASS).
 
 ## Screenshots and log paths
 
-- **Logs:** `evidencias/ejecuciones/2026-12-17_i2-targeted-tests.log`; `evidencias/ejecuciones/2026-12-17_offline-tests.log`; `evidencias/ejecuciones/2026-11-21_final-verification.log`; `evidencias/ejecuciones/2026-11-21_check-dlq.log`; `evidencias/ejecuciones/2026-11-21_inspect-resources.log`.
+- **Logs:** `evidencias/ejecuciones/2026-12-17_i2-targeted-tests.log`; `evidencias/ejecuciones/2026-12-17_offline-tests.log`; `evidencias/ejecuciones/2026-11-21_final-verification.log`; `evidencias/ejecuciones/2026-11-21_check-dlq.log`; `evidencias/ejecuciones/2026-11-21_inspect-resources.log`; `evidencias/ejecuciones/2026-12-18_F10-log-fallo.json`; `evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.log`; `evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.json`; `evidencias/ejecuciones/2026-12-18_cleanup.log`.
 - **Screenshots:** N/A.
 - **Telegram evidence:** N/A.
 
@@ -89,10 +89,12 @@ ingress; la reutilización de un `QueueUrl` existente está cubierta por la
 integración F01 y no por un test unitario dedicado. La integración no se
 revalidó en esta sesión. La evidencia F01 ejecuta dos veces `ensure_queues` y
 `setup_demo` dentro del test de integración, no mediante dos invocaciones CLI
-capturadas. El registro `evidencias/ejecuciones/2026-11-21_check-dlq.log` no
-contiene salida de `check_dlq.py --peek`, por lo que la captura real de una
-lectura de la DLQ sigue pendiente; la opción `--peek` está cubierta por tests
-offline.
+capturadas. La captura real de una lectura de la DLQ existe en
+`evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.log` y
+`evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.json`: el mensaje se leyó
+con `VisibilityTimeout=0` sin eliminarse y los conteos de recepción observados
+fueron 4, 5 y 6 en lecturas repetidas, con el mensaje aún visible; la opción
+`--peek` sigue cubierta por tests offline.
 
 ## AI assistance
 

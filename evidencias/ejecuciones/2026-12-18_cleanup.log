@@ -1,0 +1,21 @@
+# Fénix lab cleanup evidence
+captured_utc: 2026-12-18T20:41:49.226481+00:00
+scope: ownership-checked resources from data/inventory.json and configured queues
+dlq_documented_before_queue_delete: true (see 2026-12-18_F10-check-dlq-peek.log)
+ec2: terminated true observed_state=terminated
+sg: deleted true verified_absent=true
+s3: deleted true objects_removed=0 versions_removed=0 verified_absent=true
+queue_events: deleted true verified_absent=true
+queue_dlq: deleted true verified_absent=true
+cleanup: completed
+
+# Lab process shutdown
+captured_utc: 2026-12-18T20:41:54Z
+command: docker compose down
+ Container sistema-de-autorreparacion-de-infraestructura-localstack-1 Stopping
+ Container sistema-de-autorreparacion-de-infraestructura-localstack-1 Stopped
+ Container sistema-de-autorreparacion-de-infraestructura-localstack-1 Removing
+ Container sistema-de-autorreparacion-de-infraestructura-localstack-1 Removed
+ Network sistema-de-autorreparacion-de-infraestructura_default Removing
+ Network sistema-de-autorreparacion-de-infraestructura_default Removed
+exit=0

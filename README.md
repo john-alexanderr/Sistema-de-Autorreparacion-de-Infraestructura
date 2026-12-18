@@ -10,6 +10,126 @@ Fénix recibe eventos de infraestructura autenticados, los valida frente a un in
 
 Material de exposición en GitHub Pages: [la historia de un dato que no se pierde nunca](https://john-alexanderr.github.io/Sistema-de-Autorreparacion-de-Infraestructura/historia.html).
 
+## Inicio rápido: clonar y probar en terminal
+
+Estas instrucciones son para WSL2, Linux o macOS y se ejecutan desde la raíz del repositorio.
+
+### 1. Clonar e instalar
+
+```bash
+git clone https://github.com/john-alexanderr/Sistema-de-Autorreparacion-de-Infraestructura.git
+cd Sistema-de-Autorreparacion-de-Infraestructura
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+```
+
+### 2. Probar sin Docker, sin LocalStack y sin Telegram
+
+```bash
+python -m pytest -m "not integracion" -q
+```
+
+Resultado esperado: `119 passed, 6 deselected`. Esta suite no necesita credenciales ni servicios externos; cubre contratos, CLI, webhook, ledger, logging, DLQ, `inject_fault` y un stub de notificaciones con dobles de prueba.
+
+### 3. Demo completa en terminal con LocalStack
+
+Requisitos adicionales: Docker Desktop iniciado (en WSL2) y la imagen y `LOCALSTACK_AUTH_TOKEN` aprobados para el curso. Para esta demo manual dejá `NOTIFY_PROVIDER=console`, así no dependés de Telegram.
+
+1. Creá y completá el archivo local de entorno:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Editá `.env` y definí `WEBHOOK_SECRET` (mínimo 16 caracteres; por ejemplo, generá uno con `openssl rand -hex 24`), `LOCALSTACK_AUTH_TOKEN` (el token de la cátedra) y `LOCALSTACK_IMAGE` (la imagen aprobada; la última corrida de referencia usó `localstack/localstack:2026.10`). Dejá `NOTIFY_PROVIDER=console` y las credenciales ficticias `test` de AWS tal como están.
+
+2. Iniciá LocalStack y esperá a que responda:
+
+   ```bash
+   docker compose up -d localstack
+   curl -fsS http://localhost:4566/_localstack/health
+   ```
+
+   Repetí el `curl` hasta que el JSON muestre `sqs`, `s3` y `ec2` en `"running"`. Si el contenedor no levanta, revisá `docker compose logs --tail=50 localstack`.
+
+3. Inicializá las colas y los recursos de demostración:
+
+   ```bash
+   python -m fenix.cli init-queues
+   python -m fenix.cli setup-demo
+   ```
+
+4. Abrí dos terminales nuevas, activá `.venv` en cada una e iniciá el receptor y el worker:
+
+   ```bash
+   # Terminal 1: receptor HTTP
+   source .venv/bin/activate
+   uvicorn fenix.services.receiver:app --host 127.0.0.1 --port 8000
+   ```
+
+   ```bash
+   # Terminal 2: worker de SQS
+   source .venv/bin/activate
+   python -m fenix.cli worker
+   ```
+
+5. En una tercera terminal, simulá la falla y enviá el evento nominal:
+
+   ```bash
+   source .venv/bin/activate
+   python -m fenix.cli fault node-01
+   python scripts/inspect_resources.py   # Debe mostrar la EC2 en state=stopped
+   python -m fenix.cli send examples/node-event.json
+   sleep 2
+   python scripts/inspect_resources.py   # Debe mostrar state=running y Verdict: OK
+   python -m json.tool data/events.json  # Buscá evt-node-001 con status=complete
+   ```
+
+   Si repetís la demo, usá un `event_id` nuevo (copiá `examples/node-event.json` a `/tmp` y cambialo) para que el ledger lo trate como otro evento.
+
+6. Probá la DLQ con un evento que falla siempre:
+
+   ```bash
+   python - <<'PY'
+   import json
+
+   with open("examples/node-event.json", encoding="utf-8") as source:
+       event = json.load(source)
+   event["event_id"] = "evt-dlq-demo-001"
+   event["simulate_failures"] = 5
+   with open("/tmp/fenix-dlq.json", "w", encoding="utf-8") as target:
+       json.dump(event, target)
+   PY
+   python -m fenix.cli send /tmp/fenix-dlq.json
+   ```
+
+   Esperá a que el worker agote los 3 intentos (unos 20–30 segundos) y leé la DLQ sin borrar el mensaje:
+
+   ```bash
+   python scripts/check_dlq.py --peek --require-message
+   ```
+
+   El comando debe terminar con `Verdict: True` y un `ApproximateReceiveCount` mayor que 3: cada lectura `--peek` lo incrementa en uno sin eliminar el mensaje (la corrida del 2026-12-18 observó 4, 5 y 6). Si todavía no hay mensaje, esperá unos segundos y repetí el comando.
+
+7. Detené el laboratorio: `Ctrl+C` en las terminales del worker y del receptor, y luego en la terminal operadora:
+
+   ```bash
+   docker compose down
+   ```
+
+   `data/` y `logs/` quedan solo en tu copia local y están ignorados por Git. Para otra sesión, levantá LocalStack, ejecutá `init-queues` y `setup-demo`, y usá eventos con `event_id` nuevos. No borres `data/` mientras existan recursos del inventario.
+
+### 4. Pruebas de integración con LocalStack (opcional)
+
+Requieren aprobación expresa de la cátedra. Con LocalStack levantado y el `.env` configurado:
+
+```bash
+FENIX_CATEDRA_APPROVED=1 FENIX_RUN_LOCALSTACK=1 python -m pytest -m integracion -v
+```
+
+Las pruebas crean recursos con grupos únicos `it-...`, los eliminan al terminar y no envían mensajes reales de Telegram.
+
 ## Responsabilidades del equipo y del curso
 
 La asignación actual del equipo es que Juan Alejandro Rastellini cubre los seis roles (I1–I6); el nombre y el correo de la segunda persona siguen pendientes.
@@ -247,9 +367,9 @@ Estos scripts comparan lo que el sistema afirma contra lo que realmente existe e
 |---|---|---|
 | `python scripts/inspect_resources.py` | Comparar `data/inventory.json` contra la instancia EC2, el bucket S3 y el grupo de seguridad reales del grupo, verificando sus etiquetas de pertenencia. | `state=stopped` antes de una falla, `state=running` después de la reparación; `ownership_ok` y `Verdict: OK/FAILED`. |
 | `python scripts/check_dlq.py` | Auditar la cola de trabajo y la DLQ: redirección hacia la DLQ correcta, `maxReceiveCount=3`, tiempo de visibilidad y períodos de retención sin redrive anidado en la DLQ. | `maxReceiveCount is 3`, `targets DLQ`, contadores aproximados y `Verdict: True/False`. |
-| `python scripts/check_dlq.py --peek --require-message` | Leer un mensaje de la DLQ sin eliminarlo (`VisibilityTimeout=0`) y exigir que haya uno disponible; falla si la DLQ está vacía. Muestra solo metadatos seguros y nunca el cuerpo del mensaje. | `ApproximateReceiveCount: 3` como prueba de que el mensaje agotó los reintentos y sobrevivió; `Verdict: False` si no hay mensaje. |
+| `python scripts/check_dlq.py --peek --require-message` | Leer un mensaje de la DLQ sin eliminarlo (`VisibilityTimeout=0`) y exigir que haya uno disponible; falla si la DLQ está vacía. Muestra solo metadatos seguros y nunca el cuerpo del mensaje. | Cada `--peek` con `VisibilityTimeout=0` no elimina el mensaje e incrementa `ApproximateReceiveCount` en uno; la captura del 2026-12-18 observó 4, 5 y 6 con el mensaje aún visible. `Verdict: False` si no hay mensaje. |
 
-En la demostración, `fault` rompe el recurso, `inspect_resources.py` prueba que estaba roto y que quedó reparado, y `check_dlq.py --peek --require-message` está previsto para probar que un mensaje fallido llega a la DLQ sin perderse. El registro de referencia de la configuración de las colas quedó guardado en `evidencias/ejecuciones/2026-11-21_check-dlq.log`; ese archivo no contiene una salida de `--peek`, por lo que la captura de una lectura real de la DLQ sigue pendiente. La evidencia de recursos está en `evidencias/ejecuciones/2026-11-21_inspect-resources.log`.
+En la demostración, `fault` rompe el recurso, `inspect_resources.py` prueba que estaba roto y que quedó reparado, y `check_dlq.py --peek --require-message` prueba que un mensaje fallido llega a la DLQ sin perderse. La lectura real de la DLQ quedó capturada el 2026-12-18 en `evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.log` y `evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.json`; el mensaje siguió visible después de varias lecturas `--peek`. Los registros históricos de configuración de colas y recursos siguen siendo `evidencias/ejecuciones/2026-11-21_check-dlq.log` y `evidencias/ejecuciones/2026-11-21_inspect-resources.log`.
 
 El adaptador de notificaciones por consola es solo para desarrollo. La evidencia redactada de un envío real con el adaptador de Telegram quedó capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; no incluye el token, el ID del chat ni el contenido del mensaje.
 
@@ -264,20 +384,22 @@ El adaptador de notificaciones por consola es solo para desarrollo. La evidencia
 
 ## Matriz de verificación
 
-El conjunto de pruebas sin conexión aprobó 101 pruebas y la ejecución de integración de referencia aprobó los seis escenarios con LocalStack, para un total de 107 pruebas. No se realizaron llamadas a AWS; en las pruebas, F02 usó un transporte de Telegram simulado y el envío real de Telegram quedó capturado por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json).
-La ejecución sin conexión actual está en [2026-12-17_offline-tests.log](evidencias/ejecuciones/2026-12-17_offline-tests.log). La matriz completa F01–F16, con el comando, la evidencia y el responsable de cada fila, está en [evidencias/matriz-verificacion.md](evidencias/matriz-verificacion.md); todas las filas están en PASS y conserva los registros de integración del 2026-11-21.
+El conjunto de pruebas sin conexión aprobó 119 pruebas y la ejecución de integración de referencia aprobó los seis escenarios con LocalStack, para un total de 125 pruebas. No se realizaron llamadas a AWS; en las pruebas, F02 usó un transporte de Telegram simulado y el envío real de Telegram quedó capturado por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json).
+La ejecución sin conexión actual está en [2026-12-18_pruebas-diagnostico-offline.log](evidencias/ejecuciones/2026-12-18_pruebas-diagnostico-offline.log). La matriz completa F01–F16, con el comando, la evidencia y el responsable de cada fila, está en [evidencias/matriz-verificacion.md](evidencias/matriz-verificacion.md); todas las filas están en PASS y conserva los registros de integración del 2026-11-21. El registro de funciones probadas y la separación entre logs de la aplicación y consultas Boto3 están en [evidencias/registro-funciones-probadas.md](evidencias/registro-funciones-probadas.md).
+
+Un suplemento del 2026-12-18 con LocalStack (imagen aprobada `localstack/localstack:2026.10`) agregó evidencia nominal y de fallo: [2026-12-18_F02-log-nominal.json](evidencias/ejecuciones/2026-12-18_F02-log-nominal.json), [2026-12-18_F02-inspect-resources.json](evidencias/ejecuciones/2026-12-18_F02-inspect-resources.json), [2026-12-18_F10-log-fallo.json](evidencias/ejecuciones/2026-12-18_F10-log-fallo.json), las capturas de `--peek` [2026-12-18_F10-check-dlq-peek.log](evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.log) y [.json](evidencias/ejecuciones/2026-12-18_F10-check-dlq-peek.json), los archivos gzip de F16 [part1](evidencias/ejecuciones/2026-12-18_F16-log-history-part1.jsonl.gz) y [part2](evidencias/ejecuciones/2026-12-18_F16-log-history-part2.jsonl.gz) con su [verificación](evidencias/ejecuciones/2026-12-18_F16-gzip-rotation.log), y el [registro de limpieza](evidencias/ejecuciones/2026-12-18_cleanup.log). La reejecución de F10 del 2026-12-18 con verificación Boto3 de la DLQ real quedó en [2026-12-18_F10-repro-dlq.log](evidencias/ejecuciones/2026-12-18_F10-repro-dlq.log); el log de la aplicación (`F10-log-fallo.json`) se distingue de esa consulta independiente en [evidencias/registro-funciones-probadas.md](evidencias/registro-funciones-probadas.md).
 
 ### Instantánea verificada
 
 - Entorno: Python 3.12.3 en `.venv`; versión objetivo del equipo seleccionada y verificada. Falta confirmar el entorno de la segunda persona.
-- Comando sin conexión: `./.venv/bin/python -m pytest -m "not integracion" -q` — **101 passed, 6 `integracion` tests deselected in 2.05s**.
+- Comando sin conexión: `./.venv/bin/python -m pytest -m "not integracion" -q` — **119 passed, 6 `integracion` tests deselected in 3.26s**.
 - Comando de LocalStack con activación explícita: `./.venv/bin/python -m pytest -m "integracion" -q --tb=short` — **6 passed** (ejecución de referencia del 2026-11-21, con la configuración de LocalStack aprobada y la activación del curso para ese proceso).
 - `./.venv/bin/python -m pip check` informó `No broken requirements found.`; `git diff --check` se aprobó.
 - Se aprobó la aserción de origen de importaciones locales para la copia actual.
 - No se realizaron llamadas a AWS; F02 usó un transporte de Telegram simulado y el envío real de Telegram se capturó por separado en la [evidencia redactada de Telegram](evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json).
 - Un análisis no encontró marcadores `TODO` ni `NotImplementedError` en Python.
 
-Las 101 pruebas sin conexión aprobadas incluyen controles de cumplimiento del repositorio, comprobaciones explícitas de configuración de credenciales locales, pruebas de límites de CLI y bytes sin procesar, el contrato de `ttl_seconds` como helper independiente, cobertura del vaciado de registros en cola, gestión de reintentos de Telegram, recuperación de ventanas de fallo, gestión de `ClientError` de ACK/visibilidad del worker, trazas saneadas de excepciones en los registros JSON, el veredicto estricto de `check_dlq`, puntos de control del inventario de configuración, conciliación tras reinicios, cobertura de las ramas de reparación de EC2 y S3 (pertenencia, fusión de etiquetas, límite de etiquetas, no convergencia y reanudación del bucket S3 tras un fallo de punto de control), rechazo de credenciales de AWS no ficticias y el contrato de inventario con `status: ready` explícito. El conjunto de LocalStack con activación explícita aprobó F01, F02, F03, F08, F10 y la parte de F13 correspondiente a LocalStack. La evidencia del envío real a Telegram está capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`.
+Las 119 pruebas sin conexión aprobadas incluyen controles de cumplimiento del repositorio, comprobaciones explícitas de configuración de credenciales locales, pruebas de límites de CLI y bytes sin procesar, el contrato de `ttl_seconds` como helper independiente, cobertura del vaciado de registros en cola, gestión de reintentos de Telegram, recuperación de ventanas de fallo, gestión de `ClientError` de ACK/visibilidad del worker, trazas saneadas de excepciones en los registros JSON, el veredicto estricto de `check_dlq`, puntos de control del inventario de configuración, conciliación tras reinicios, cobertura de las ramas de reparación de EC2 y S3 (pertenencia, fusión de etiquetas, límite de etiquetas, no convergencia y reanudación del bucket S3 tras un fallo de punto de control), rechazo de credenciales de AWS no ficticias y el contrato de inventario con `status: ready` explícito. La revisión de Pruebas y Diagnóstico sumó 18 pruebas offline en `tests/test_fenix.py` y `tests/test_localstack_integration.py`: ramas de `demo.inject_fault` para EC2/S3 (alias, estado, pertenencia, idempotencia y polling acotado), un stub `tests/stubs.py` que simula 429 y fallo permanente de `notifications.notify` sin HTTP real, y dos guardas de limpieza que impiden borrar colas o recursos de otro grupo. El conjunto de LocalStack con activación explícita aprobó F01, F02, F03, F08, F10 y la parte de F13 correspondiente a LocalStack. La evidencia del envío real a Telegram está capturada en `evidencias/telegram/2026-11-21T060138Z_a9b1da_F02_telegram-evidence.json`; las evidencias de cada rol y de la defensa del curso siguen pendientes.
 
 `tests/test_compliance.py` comprueba los patrones de excepciones y bloques `finally` prohibidos por la consigna; `tests/test_cli.py` comprueba el rechazo anticipado de argumentos, los bytes exactos del archivo firmado y la limpieza del listener; `tests/test_logging.py` verifica que los registros en cola se vacíen al detener el listener y que la traza saneada no exponga mensajes, argumentos ni rutas absolutas; `tests/test_inspection_scripts.py` comprueba que `check_dlq --require-message` sea opt-in y falle con la DLQ vacía; `tests/test_remediation.py` cubre sin conexión las ramas de `_repair_bucket` y `_repair_instance`, y la convergencia del bucket S3 cuando falla el guardado del punto de control del registro. La prueba de integración F01 con activación explícita comprueba que la cola de trabajo apunte a la DLQ configurada, use `maxReceiveCount=3` y que la DLQ no tenga una política de redirección anidada; se aprobó en la ejecución de integración.
 
@@ -290,6 +412,7 @@ Para activar las pruebas de integración, primero prepara la configuración apro
 - La conciliación de recursos depende de la compatibilidad de LocalStack con imágenes mock y VPC de EC2, y de la versión del emulador aprobada para el curso; se aprobaron los escenarios locales de integración, pero esto no verifica el comportamiento con servicios de nube reales.
 - La entrega de Telegram no es transaccional con el registro; un resultado HTTP incierto puede producir una notificación duplicada.
 - La aplicación no tiene una CLI para destruir recursos. Detén el laboratorio local aprobado con `docker compose down` después de guardar las evidencias requeridas. No uses comandos de limpieza sobre el endpoint o inventario de otro grupo.
+- La limpieza ejecutada el 2026-12-18 verificó la pertenencia contra `data/inventory.json` y siguió este orden: terminar la instancia EC2, vaciar y eliminar el bucket S3, eliminar el security group cuando quedó sin uso, eliminar las colas `...-events` y `...-dlq` solo después de documentar la DLQ, y finalmente ejecutar `docker compose down`; el registro está en [2026-12-18_cleanup.log](evidencias/ejecuciones/2026-12-18_cleanup.log). La advertencia anterior sigue vigente: no ejecutes esta limpieza contra el endpoint o inventario de otro grupo.
 
 ## Artefactos obligatorios para la defensa
 
@@ -302,7 +425,7 @@ Para activar las pruebas de integración, primero prepara la configuración apro
 
 Se utilizó asistencia de IA para los registros y pruebas/documentación. Se aprobó la aserción de origen de importaciones locales
 para la copia actual. La ejecución sin conexión en `.venv` con Python 3.12.3
-aprobó 101 pruebas y omitió 6 pruebas de integración; una ejecución independiente
+aprobó 119 pruebas y omitió 6 pruebas de integración; una ejecución independiente
 de LocalStack con activación explícita aprobó los 6 escenarios de integración.
 También se aprobaron `pip check` y `git diff --check` en Python. No se realizaron
 llamadas a AWS; F02 usó un transporte de Telegram simulado en las pruebas. La

@@ -1,0 +1,8 @@
+# F16 forced rotation evidence
+captured_utc: 2026-12-18T20:41:10.608942+00:00
+mechanism: fenix.utils.logging_json.setup(name='fenix-rotation-evidence', max_bytes=900, backup_count=6)
+archives_found: 2
+archive=2026-12-18_F16-log-history-part1.jsonl.gz lines=3 valid_json=True utc=True context=True secrets_absent=True
+archive=2026-12-18_F16-log-history-part2.jsonl.gz lines=2 valid_json=True utc=True context=True secrets_absent=True
+active_jsonl_lines: 1
+verification: PASS

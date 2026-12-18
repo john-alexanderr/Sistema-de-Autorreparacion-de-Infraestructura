@@ -1,0 +1,12 @@
+$ FENIX_CATEDRA_APPROVED=1 FENIX_RUN_LOCALSTACK=1 ./.venv/bin/python -m pytest tests/test_localstack_integration.py::test_f10_persistent_handler_failure_reaches_real_dlq_without_ack -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- <REDACTED_PATH>/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: <REDACTED_PATH>
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+tests/test_localstack_integration.py::test_f10_persistent_handler_failure_reaches_real_dlq_without_ack PASSED [100%]
+
+============================== 1 passed in 28.63s ==============================

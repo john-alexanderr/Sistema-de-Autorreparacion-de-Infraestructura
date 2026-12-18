@@ -1,0 +1,38 @@
+{
+  "compliant": true,
+  "dlq": {
+    "counts": {
+      "delayed": 0,
+      "not_visible": 0,
+      "visible": 1
+    },
+    "has_redrive_policy": false,
+    "message_retention_period": 1209600,
+    "visibility_timeout": 30
+  },
+  "max_receive_count_ok": true,
+  "note": "SQS counts are approximate and may lag behind the actual queue state.",
+  "peek": {
+    "available": true,
+    "body_length_chars": 168,
+    "receive_count": 4,
+    "sent_timestamp": "2026-12-18T20:36:32.612000+00:00"
+  },
+  "targets_dlq": true,
+  "work_queue": {
+    "counts": {
+      "delayed": 0,
+      "not_visible": 0,
+      "visible": 0
+    },
+    "message_retention_period": 345600,
+    "redrive": {
+      "error": null,
+      "max_receive_count": 3,
+      "max_receive_count_ok": true,
+      "present": true,
+      "targets_dlq": true
+    },
+    "visibility_timeout": 45
+  }
+}

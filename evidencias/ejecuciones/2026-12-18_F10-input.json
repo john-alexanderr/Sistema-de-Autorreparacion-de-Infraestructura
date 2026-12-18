@@ -1,0 +1,1 @@
+{"schema_version": 1, "event_id": "evt-dlq-20261218-01", "event_type": "instance.stopped", "resource_id": "node-01", "occurred_at": "2026-12-18T20:36:32Z", "simulate_failures": 5}

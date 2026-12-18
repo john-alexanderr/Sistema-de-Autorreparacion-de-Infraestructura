@@ -1,0 +1,68 @@
+{
+  "ec2": [
+    {
+      "id": "<RESOURCE_ID>",
+      "in_inventory": true,
+      "ownership_ok": true,
+      "private_ip": "<PRIVATE_IP>",
+      "security_group_count": 1,
+      "state": "running",
+      "tags": {
+        "GroupId": "<TAG_VALUE>",
+        "ManagedBy": "<TAG_VALUE>",
+        "Name": "<TAG_VALUE>",
+        "Owner": "<TAG_VALUE>",
+        "Project": "<TAG_VALUE>"
+      },
+      "type": "t3.micro"
+    }
+  ],
+  "failures": [],
+  "group": "<TAG_VALUE>",
+  "inventory_alias_count": 2,
+  "inventory_path": "data/inventory.json",
+  "missing_ec2": 0,
+  "ok": true,
+  "s3": [
+    {
+      "error": null,
+      "exists": true,
+      "in_inventory": true,
+      "name": "<RESOURCE_ID>",
+      "ownership_ok": true,
+      "tags": {
+        "GroupId": "<TAG_VALUE>",
+        "ManagedBy": "<TAG_VALUE>",
+        "Owner": "<TAG_VALUE>",
+        "Project": "<TAG_VALUE>"
+      }
+    }
+  ],
+  "security_groups": [
+    {
+      "id": "<RESOURCE_ID>",
+      "name": "<RESOURCE_ID>",
+      "ownership_ok": true,
+      "tags": {
+        "GroupId": "<TAG_VALUE>",
+        "ManagedBy": "<TAG_VALUE>",
+        "Name": "<TAG_VALUE>",
+        "Owner": "<TAG_VALUE>",
+        "Project": "<TAG_VALUE>"
+      },
+      "vpc_id": "<RESOURCE_ID>"
+    }
+  ],
+  "summary": {
+    "ec2": {
+      "foreign": 0,
+      "missing": 0,
+      "owned": 1
+    },
+    "s3": {
+      "foreign": 0,
+      "missing": 0,
+      "owned": 1
+    }
+  }
+}
